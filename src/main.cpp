@@ -142,7 +142,7 @@ int main() {
 #if defined(PLATFORM_ANDROID)
         auto drawButton = [](Rectangle r, const char *label) {
             DrawRectangleRounded(r, 0.22f, 8, Fade(DARKBLUE, 0.48f));
-            DrawRectangleRoundedLines(r, 0.22f, 8, 2, Fade(WHITE, 0.8f));
+            DrawRectangleRoundedLines(r, 0.22f, 8, Fade(WHITE, 0.8f));
             int textWidth = MeasureText(label, 25);
             DrawText(label, (int)(r.x+r.width/2-textWidth/2),
                      (int)(r.y+r.height/2-13), 25, WHITE);
