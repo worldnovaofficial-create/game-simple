@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - main
+    paths:
+      - 'src/**'
+      - 'pocket_wilds_cpp_source.zip'
+      - '.github/workflows/main.yml'
 
 permissions:
   contents: read
