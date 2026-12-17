@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#092d40"><title>Lake Life — Fishing Game</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#092d40;font-family:system-ui,Arial;color:#fff;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.pill{background:#092d40cc;border:1px solid #ffffff35;border-radius:14px;padding:8px 13px;box-shadow:0 5px 18px #001b2a55;font-weight:700;font-size:14px}
+#hint{position:fixed;top:62px;left:50%;transform:translateX(-50%);background:#092d40d9;border:1px solid #ffffff35;border-radius:18px;padding:9px 15px;text-align:center;font-size:13px;max-width:92%;white-space:nowrap}
+.controls{position:fixed;bottom:18px;left:0;right:0;display:flex;justify-content:center;gap:14px;align-items:end;padding:0 16px}
+button{border:1px solid #ffffff65;color:white;font-weight:800;font-size:16px;border-radius:18px;padding:15px 20px;background:linear-gradient(160deg,#1d9caa,#126174);box-shadow:0 7px 0 #073e51,0 10px 22px #001c2a66;min-width:112px}
+button:active{transform:translateY(4px);box-shadow:0 3px 0 #073e51}button:disabled{opacity:.45}
+#cast{background:linear-gradient(160deg,#ffb84b,#e87528);box-shadow:0 7px 0 #94461e,0 10px 22px #001c2a66}
+#cast:active{box-shadow:0 3px 0 #94461e}
+#toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);font-size:clamp(22px,5vw,38px);font-weight:900;text-shadow:0 3px 12px #002;pointer-events:none;text-align:center}
+#barWrap{position:fixed;left:50%;bottom:95px;transform:translateX(-50%);width:min(260px,65vw);height:13px;background:#001e2b99;border:1px solid #ffffff77;border-radius:20px;overflow:hidden;display:none}
+#bar{height:100%;width:0;background:linear-gradient(90deg,#5de0a3,#ffe16b)}
+@media(min-width:800px){.pill{font-size:17px;padding:10px 18px}button{font-size:18px;padding:17px 26px}}
+</style></head><body>
+<canvas id="game"></canvas>
+<div class="hud"><div class="pill">🎣 LAKE LIFE</div><div class="pill">🐟 <span id="score">0</span> catches · ⭐ <span id="best">0</span></div></div>
+<div id="hint">Tap CAST to throw your line into the lake</div><div id="toast"></div><div id="barWrap"><div id="bar"></div></div>
+<div class="controls"><button id="cast">CAST</button><button id="reel" disabled>REEL IN</button></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best'),hint=document.getElementById('hint'),toast=document.getElementById('toast'),barWrap=document.getElementById('barWrap'),bar=document.getElementById('bar');
+let W=0,H=0,dpr=1,score=0,best=Number(localStorage.getItem('lakelife-best')||0),state='idle',biteAt=0,deadline=0,fishX=.5,fishY=.56;
+bestEl.textContent=best;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+function line(x1,y1,x2,y2,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function ellipse(x,y,rx,ry,c){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+function draw(t){
+const sky=ctx.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#78c9e9');sky.addColorStop(1,'#d0eddf');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+const horizon=H*.35;
+ctx.fillStyle='#477f55';ctx.beginPath();ctx.moveTo(0,horizon+25);ctx.quadraticCurveTo(W*.18,horizon-75,W*.38,horizon+10);ctx.quadraticCurveTo(W*.7,horizon-80,W,horizon+15);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ellipse(W*.15,horizon+12,W*.25,42,'#548b5c');ellipse(W*.84,horizon+12,W*.28,50,'#477c54');
+const water=ctx.createLinearGradient(0,horizon,0,H);water.addColorStop(0,'#37aeb0');water.addColorStop(1,'#07516b');ctx.fillStyle=water;ctx.fillRect(0,horizon+38,W,H);
+for(let i=0;i<22;i++){let x=(i*137+(t*.018*(i%3+1)))%(W+100)-50,y=horizon+65+(i*47%(H-horizon-70));line(x,y,x+22+(i%4)*9,y,'rgba(194,245,226,'+(.12+(i%3)*.04)+')',1.5)}
+ctx.fillStyle='#c5a16a';ctx.beginPath();ctx.moveTo(0,H*.79);ctx.quadraticCurveTo(W*.18,H*.7,W*.36,H*.81);ctx.quadraticCurveTo(W*.6,H*.9,W*.75,H*.78);ctx.quadraticCurveTo(W*.9,H*.68,W,H*.77);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ctx.fillStyle='#477d48';ctx.beginPath();ctx.moveTo(0,H*.84);ctx.quadraticCurveTo(W*.18,H*.75,W*.34,H*.86);ctx.lineTo(W*.36,H);ctx.lineTo(0,H);ctx.fill();
+for(let i=0;i<13;i++){let x=(i*83+19)%W,y=H*.79+(i%4)*8;line(x,y,x-5-(i%3),y-27-(i%3)*6,'#286b48',3);ellipse(x-6,y-29-(i%3)*6,3,8,'#b4a34f')}
+const px=W*.22,py=H*.76;ellipse(px,py-58,14,16,'#f1bd83');ctx.fillStyle='#e8eee4';ctx.fillRect(px-13,py-43,26,37);ctx.fillStyle='#27465a';ctx.fillRect(px-12,py-8,10,28);ctx.fillRect(px+3,py-8,10,28);
+line(px+8,py-38,px+75,py-113,'#6a3f22',5);line(px+75,py-113,px+90,py-120,'#e4c98b',2);
+let bx=fishX*W,by=fishY*H+(state==='bite'?Math.sin(t*.018)*5:Math.sin(t*.003)*3);
+if(state!=='idle'){line(px+88,py-120,bx,by,'#e8eee7',1.3);ellipse(bx,by+3,7,9,'#ff805a');ellipse(bx,by-3,5,5,'#fff1d2')}
+if(state==='bite'){for(let k=0;k<3;k++){ctx.strokeStyle='rgba(255,255,255,'+(.6-k*.15)+')';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(bx,by+8,13+k*10,4+k*3,0,0,Math.PI*2);ctx.stroke()}}
+for(let i=0;i<3;i++){let x=W*(.58+i*.13),y=H*(.57+(i%2)*.12)+Math.sin(t*.001+i)*5;ctx.globalAlpha=.18;ellipse(x,y,19,7,'#d3f3df');ctx.globalAlpha=1;line(x-10,y,x+8,y,'#e1f4dc',1)}
+}
+function loop(t){draw(t);if(state==='waiting'&&t>biteAt){state='bite';deadline=t+2400;hint.textContent='A fish is biting! Tap REEL IN quickly!';toast.textContent='🐟 BITE!';document.getElementById('reel').disabled=false;barWrap.style.display='block'}if(state==='bite'){bar.style.width=(Math.max(0,(deadline-t)/2400)*100)+'%';if(t>deadline)miss()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+function say(s){toast.textContent=s;clearTimeout(say.timer);say.timer=setTimeout(()=>{if(state==='idle')toast.textContent=''},1200)}
+function cast(){if(state!=='idle')return;state='waiting';fishX=.45+Math.random()*.38;fishY=.48+Math.random()*.2;biteAt=performance.now()+2500+Math.random()*4000;hint.textContent='Wait for a bite… watch the bobber';toast.textContent='';document.getElementById('cast').disabled=true;document.getElementById('reel').disabled=true}
+function miss(){state='idle';barWrap.style.display='none';document.getElementById('cast').disabled=false;document.getElementById('reel').disabled=true;hint.textContent='The fish got away. Try casting again!';say('It got away!')}
+function reel(){if(state!=='bite')return;score++;scoreEl.textContent=score;if(score>best){best=score;bestEl.textContent=best;localStorage.setItem('lakelife-best',best)}state='idle';barWrap.style.display='none';document.getElementById('cast').disabled=false;document.getElementById('reel').disabled=true;hint.textContent='Great catch! Cast again for another fish.';say('🎉 NICE CATCH! +1')}
+document.getElementById('cast').addEventListener('pointerdown',e=>{e.preventDefault();cast()});
+document.getElementById('reel').addEventListener('pointerdown',e=>{e.preventDefault();reel()});
+})();
+</script></body></html>
